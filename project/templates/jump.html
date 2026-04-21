@@ -1,0 +1,445 @@
+{% extends "base.html" %}
+
+{% block title %}ジャンプ解析{% endblock %}
+{% block header_title %}ジャンプ解析{% endblock %}
+
+{% block content %}
+<!-- 性別セレクタ -->
+<div class="panel">
+    <div class="panel-title">計測設定</div>
+    <div class="setting-row">
+        <label>性別</label>
+        <div class="gender-toggle" id="gender-toggle">
+            <button type="button" class="gender-btn gender-btn--male active" id="gender-btn-male"
+                onclick="setGender('male')">
+                男子
+            </button>
+            <button type="button" class="gender-btn gender-btn--female" id="gender-btn-female"
+                onclick="setGender('female')">
+                女子
+            </button>
+        </div>
+    </div>
+    <div class="setting-row mt-8">
+        <label for="age-group-select">年代</label>
+        <select id="age-group-select">
+            <option value="高校生">高校生以上</option>
+            <option value="中学生">中学生</option>
+            <option value="小学生">小学生</option>
+        </select>
+    </div>
+</div>
+
+<div class="screen-manual-row">
+    <button type="button" class="analysis-help-btn" onclick="showJumpScreenManual()" aria-label="この画面の操作ガイド">
+        <span class="material-symbols-outlined">menu_book</span> 画面ガイド（解析しながら確認）
+    </button>
+</div>
+
+<!-- タブ切替（横スクロール） -->
+<div class="tabs-wrap" aria-label="解析モード">
+    <div class="tabs" id="jump-tabs">
+        <button class="tab active" data-tab="cmj" onclick="jumpApp.switchTab('cmj')">垂直跳び</button>
+        <button class="tab" data-tab="cmj_arm" onclick="jumpApp.switchTab('cmj_arm')">垂直跳び（腕振り）</button>
+        <button class="tab" data-tab="rj" onclick="jumpApp.switchTab('rj')">連続ジャンプ</button>
+        <button class="tab" data-tab="rj_right" onclick="jumpApp.switchTab('rj_right')">連続右足</button>
+        <button class="tab" data-tab="rj_left" onclick="jumpApp.switchTab('rj_left')">連続左足</button>
+    </div>
+</div>
+
+<!-- 動画プレイヤー（全タブ共有） -->
+<div id="video-player-container"></div>
+
+<div id="vp-fab-bar" class="floating-action-bar hidden" aria-label="コマ送り">
+    <button type="button" class="fab-frame-btn" id="vp-fab-prev10" aria-label="10コマ戻る">−10</button>
+    <button type="button" class="fab-frame-btn" id="vp-fab-prev" aria-label="1コマ戻る">−1</button>
+    <span class="fab-frame-num" id="vp-fab-frame" aria-live="polite">F 0</span>
+    <button type="button" class="fab-frame-btn" id="vp-fab-next" aria-label="1コマ進む">+1</button>
+    <button type="button" class="fab-frame-btn" id="vp-fab-next10" aria-label="10コマ進む">+10</button>
+</div>
+
+<!-- ===== CMJ タブ ===== -->
+<div class="tab-content active" id="tab-cmj">
+    <div class="panel">
+        <div class="panel-title" style="display:flex;align-items:center;">垂直跳び イベント登録
+            <button class="analysis-help-btn" onclick="showCmjGuide()">
+                <span class="material-symbols-outlined">help</span> 使い方
+            </button>
+        </div>
+        <div id="cmj-guide" class="event-guide">動画を選択してからイベントを登録してください</div>
+        <div class="event-btn-row mt-8">
+            <button class="event-btn event-btn--to-highlight" id="cmj-btn-takeoff"
+                onclick="jumpApp.registerEvent('cmj','takeoff')">離地 登録</button>
+            <button class="event-btn" id="cmj-btn-landing" onclick="jumpApp.registerEvent('cmj','landing')" disabled>着地
+                登録</button>
+        </div>
+        <div id="cmj-event-display" class="mt-8"></div>
+        <div id="cmj-validation" class="mt-8"></div>
+        <div class="action-btn-row mt-12">
+            <button class="btn btn-outline" onclick="jumpApp.undo('cmj')"><span class="material-symbols-outlined"
+                    style="font-size:1rem;">undo</span> Undo</button>
+            <button class="btn btn-primary" id="cmj-btn-calc" onclick="jumpApp.calculate('cmj')" disabled><span
+                    class="material-symbols-outlined" style="font-size:1rem;">calculate</span> 計算</button>
+            <button class="btn btn-danger-outline" onclick="jumpApp.resetTab('cmj')"><span
+                    class="material-symbols-outlined" style="font-size:1rem;">restart_alt</span> リセット</button>
+        </div>
+    </div>
+    <div id="cmj-result" class="hidden">
+        <div class="panel">
+            <div class="panel-title">ジャンプ結果</div>
+            <div id="cmj-rating-section" class="rating-section"></div>
+            <div id="cmj-result-content" class="result-card"></div>
+            <div class="cmj-diff-compare-panel hidden" aria-live="polite"></div>
+            <div class="export-section mt-12" style="text-align:center;">
+                <button type="button" class="btn btn-outline" onclick="jumpApp.exportToSpreadsheet('cmj')"><span
+                        class="material-symbols-outlined" style="font-size:1rem;">content_copy</span> 結果をTSVでコピー</button>
+                <div id="cmj-export-toast" class="export-toast hidden" aria-live="polite">クリップボードにコピーしました</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ===== CMJ腕振り タブ ===== -->
+<div class="tab-content" id="tab-cmj_arm">
+    <div class="panel">
+        <div class="panel-title" style="display:flex;align-items:center;">垂直跳び（腕振り）イベント登録
+            <button class="analysis-help-btn" onclick="showCmjGuide()">
+                <span class="material-symbols-outlined">help</span> 使い方
+            </button>
+        </div>
+        <div id="cmj_arm-guide" class="event-guide">動画を選択してからイベントを登録してください</div>
+        <div class="event-btn-row mt-8">
+            <button class="event-btn event-btn--to-highlight" id="cmj_arm-btn-takeoff"
+                onclick="jumpApp.registerEvent('cmj_arm','takeoff')">離地 登録</button>
+            <button class="event-btn" id="cmj_arm-btn-landing" onclick="jumpApp.registerEvent('cmj_arm','landing')"
+                disabled>着地 登録</button>
+        </div>
+        <div id="cmj_arm-event-display" class="mt-8"></div>
+        <div id="cmj_arm-validation" class="mt-8"></div>
+        <div class="action-btn-row mt-12">
+            <button class="btn btn-outline" onclick="jumpApp.undo('cmj_arm')"><span class="material-symbols-outlined"
+                    style="font-size:1rem;">undo</span> Undo</button>
+            <button class="btn btn-primary" id="cmj_arm-btn-calc" onclick="jumpApp.calculate('cmj_arm')" disabled><span
+                    class="material-symbols-outlined" style="font-size:1rem;">calculate</span> 計算</button>
+            <button class="btn btn-danger-outline" onclick="jumpApp.resetTab('cmj_arm')"><span
+                    class="material-symbols-outlined" style="font-size:1rem;">restart_alt</span> リセット</button>
+        </div>
+    </div>
+    <div id="cmj_arm-result" class="hidden">
+        <div class="panel">
+            <div class="panel-title">ジャンプ結果</div>
+            <div id="cmj_arm-rating-section" class="rating-section"></div>
+            <div id="cmj_arm-result-content" class="result-card"></div>
+            <div class="cmj-diff-compare-panel hidden" aria-live="polite"></div>
+            <div class="export-section mt-12" style="text-align:center;">
+                <button type="button" class="btn btn-outline" onclick="jumpApp.exportToSpreadsheet('cmj_arm')"><span
+                        class="material-symbols-outlined" style="font-size:1rem;">content_copy</span> 結果をTSVでコピー</button>
+                <div id="cmj_arm-export-toast" class="export-toast hidden" aria-live="polite">クリップボードにコピーしました</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ===== RJ タブ ===== -->
+<div class="tab-content" id="tab-rj">
+    <div class="panel">
+        <div class="panel-title" style="display:flex;align-items:center;">連続ジャンプ イベント登録
+            <button class="analysis-help-btn" onclick="showRjGuide()">
+                <span class="material-symbols-outlined">help</span> 使い方
+            </button>
+        </div>
+        <div class="rj-settings-row mb-8">
+            <label for="rj-reps">反復数</label>
+            <select id="rj-reps" onchange="jumpApp.onRepsChanged('rj')">
+                <option value="3">3</option>
+                <option value="4">4</option>
+                <option value="5" selected>5</option>
+                <option value="6">6</option>
+                <option value="7">7</option>
+                <option value="8">8</option>
+                <option value="9">9</option>
+                <option value="10">10</option>
+            </select>
+        </div>
+        <div id="rj-guide" class="event-guide">動画を選択してからイベントを登録してください</div>
+        <div id="rj-progress" class="rj-progress mt-8 hidden"></div>
+        <div class="event-btn-row mt-8">
+            <button class="event-btn event-btn--td-highlight" id="rj-btn-td"
+                onclick="jumpApp.registerRjEvent('rj','td')">着地 登録</button>
+            <button class="event-btn" id="rj-btn-to" onclick="jumpApp.registerRjEvent('rj','to')" disabled>離地
+                登録</button>
+        </div>
+        <ul id="rj-event-list" class="event-list mt-12"></ul>
+        <div id="rj-validation" class="mt-8"></div>
+        <div class="action-btn-row mt-12">
+            <button class="btn btn-outline" onclick="jumpApp.undoRj('rj')"><span class="material-symbols-outlined"
+                    style="font-size:1rem;">undo</span> Undo</button>
+            <button class="btn btn-danger-outline" onclick="jumpApp.resetRjTab('rj')"><span
+                    class="material-symbols-outlined" style="font-size:1rem;">restart_alt</span> リセット</button>
+        </div>
+    </div>
+    <div id="rj-result" class="hidden">
+        <div class="panel">
+            <div class="panel-title">連続ジャンプ結果</div>
+            <div id="rj-rating-section" class="rating-section"></div>
+            <div id="rj-result-content" class="result-card"></div>
+
+            <!-- グラフ表示領域 -->
+            <div class="chart-container hidden" id="rj-chart-container">
+                <canvas id="rj-chart"></canvas>
+            </div>
+            <div class="export-section mt-12" style="text-align:center;">
+                <button type="button" class="btn btn-outline" onclick="jumpApp.exportToSpreadsheet('rj')"><span
+                        class="material-symbols-outlined" style="font-size:1rem;">content_copy</span> 結果をTSVでコピー</button>
+                <div id="rj-export-toast" class="export-toast hidden" aria-live="polite">クリップボードにコピーしました</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ===== 片足RJ 右 タブ ===== -->
+<div class="tab-content" id="tab-rj_right">
+    <div class="panel">
+        <div class="panel-title" style="display:flex;align-items:center;">連続右足 イベント登録
+            <button class="analysis-help-btn" onclick="showRjGuide()">
+                <span class="material-symbols-outlined">help</span> 使い方
+            </button>
+        </div>
+        <div class="rj-settings-row mb-8">
+            <label for="rj_right-reps">反復数</label>
+            <select id="rj_right-reps" onchange="jumpApp.onRepsChanged('rj_right')">
+                <option value="3">3</option>
+                <option value="4">4</option>
+                <option value="5" selected>5</option>
+                <option value="6">6</option>
+                <option value="7">7</option>
+                <option value="8">8</option>
+                <option value="9">9</option>
+                <option value="10">10</option>
+            </select>
+        </div>
+        <div id="rj_right-guide" class="event-guide">動画を選択してからイベントを登録してください</div>
+        <div id="rj_right-progress" class="rj-progress mt-8 hidden"></div>
+        <div class="event-btn-row mt-8">
+            <button class="event-btn event-btn--td-highlight" id="rj_right-btn-td"
+                onclick="jumpApp.registerRjEvent('rj_right','td')">着地 登録</button>
+            <button class="event-btn" id="rj_right-btn-to" onclick="jumpApp.registerRjEvent('rj_right','to')"
+                disabled>離地 登録</button>
+        </div>
+        <ul id="rj_right-event-list" class="event-list mt-12"></ul>
+        <div id="rj_right-validation" class="mt-8"></div>
+        <div class="action-btn-row mt-12">
+            <button class="btn btn-outline" onclick="jumpApp.undoRj('rj_right')"><span class="material-symbols-outlined"
+                    style="font-size:1rem;">undo</span> Undo</button>
+            <button class="btn btn-danger-outline" onclick="jumpApp.resetRjTab('rj_right')"><span
+                    class="material-symbols-outlined" style="font-size:1rem;">restart_alt</span> リセット</button>
+        </div>
+    </div>
+    <div id="rj_right-result" class="hidden">
+        <div class="panel">
+            <div class="panel-title">連続右足結果</div>
+            <div id="rj_right-rating-section" class="rating-section"></div>
+            <div id="rj_right-result-content" class="result-card"></div>
+
+            <!-- グラフ表示領域 -->
+            <div class="chart-container hidden" id="rj_right-chart-container">
+                <canvas id="rj_right-chart"></canvas>
+            </div>
+            <div class="export-section mt-12" style="text-align:center;">
+                <button type="button" class="btn btn-outline" onclick="jumpApp.exportToSpreadsheet('rj_right')"><span
+                        class="material-symbols-outlined" style="font-size:1rem;">content_copy</span> 結果をTSVでコピー</button>
+                <div id="rj_right-export-toast" class="export-toast hidden" aria-live="polite">クリップボードにコピーしました</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ===== 片足RJ 左 タブ ===== -->
+<div class="tab-content" id="tab-rj_left">
+    <div class="panel">
+        <div class="panel-title" style="display:flex;align-items:center;">連続左足 イベント登録
+            <button class="analysis-help-btn" onclick="showRjGuide()">
+                <span class="material-symbols-outlined">help</span> 使い方
+            </button>
+        </div>
+        <div class="rj-settings-row mb-8">
+            <label for="rj_left-reps">反復数</label>
+            <select id="rj_left-reps" onchange="jumpApp.onRepsChanged('rj_left')">
+                <option value="3">3</option>
+                <option value="4">4</option>
+                <option value="5" selected>5</option>
+                <option value="6">6</option>
+                <option value="7">7</option>
+                <option value="8">8</option>
+                <option value="9">9</option>
+                <option value="10">10</option>
+            </select>
+        </div>
+        <div id="rj_left-guide" class="event-guide">動画を選択してからイベントを登録してください</div>
+        <div id="rj_left-progress" class="rj-progress mt-8 hidden"></div>
+        <div class="event-btn-row mt-8">
+            <button class="event-btn event-btn--td-highlight" id="rj_left-btn-td"
+                onclick="jumpApp.registerRjEvent('rj_left','td')">着地 登録</button>
+            <button class="event-btn" id="rj_left-btn-to" onclick="jumpApp.registerRjEvent('rj_left','to')" disabled>離地
+                登録</button>
+        </div>
+        <ul id="rj_left-event-list" class="event-list mt-12"></ul>
+        <div id="rj_left-validation" class="mt-8"></div>
+        <div class="action-btn-row mt-12">
+            <button class="btn btn-outline" onclick="jumpApp.undoRj('rj_left')"><span class="material-symbols-outlined"
+                    style="font-size:1rem;">undo</span> Undo</button>
+            <button class="btn btn-danger-outline" onclick="jumpApp.resetRjTab('rj_left')"><span
+                    class="material-symbols-outlined" style="font-size:1rem;">restart_alt</span> リセット</button>
+        </div>
+    </div>
+    <div id="rj_left-result" class="hidden">
+        <div class="panel">
+            <div class="panel-title">連続左足結果</div>
+            <div id="rj_left-rating-section" class="rating-section"></div>
+            <div id="rj_left-result-content" class="result-card"></div>
+
+            <!-- グラフ表示領域 -->
+            <div class="chart-container hidden" id="rj_left-chart-container">
+                <canvas id="rj_left-chart"></canvas>
+            </div>
+            <div class="export-section mt-12" style="text-align:center;">
+                <button type="button" class="btn btn-outline" onclick="jumpApp.exportToSpreadsheet('rj_left')"><span
+                        class="material-symbols-outlined" style="font-size:1rem;">content_copy</span> 結果をTSVでコピー</button>
+                <div id="rj_left-export-toast" class="export-toast hidden" aria-live="polite">クリップボードにコピーしました</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- フローティング登録バー -->
+<div id="jmp-floating-bar" class="ct-floating-bar">
+    <div class="ct-float-status">
+        <span class="ct-float-step" id="jmp-float-label"></span>
+        <span class="ct-float-step-count" id="jmp-float-count"></span>
+    </div>
+    <div class="ct-float-btns" id="jmp-float-btns"></div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/video-player.js') }}"></script>
+<script src="{{ url_for('static', filename='js/jump.js') }}"></script>
+<script>
+    const videoPlayer = new VideoPlayer('video-player-container');
+    const jumpApp = new JumpAnalyzer(videoPlayer, 'male');
+
+    function showJumpScreenManual() {
+        const tab = jumpApp.activeTab || 'cmj';
+        const tabNames = {
+            cmj: '垂直跳び',
+            cmj_arm: '垂直跳び（腕振り）',
+            rj: '連続ジャンプ',
+            rj_right: '連続右足',
+            rj_left: '連続左足',
+        };
+        const anchors = {
+            cmj: 'jump-cmj',
+            cmj_arm: 'jump-cmj-arm',
+            rj: 'jump-rj',
+            rj_right: 'jump-rj-single',
+            rj_left: 'jump-rj-single',
+        };
+        const tabLabel = tabNames[tab] || 'ジャンプ解析';
+        const anchor = anchors[tab] || 'jump-ui';
+
+        let specific = '';
+        if (tab === 'cmj' || tab === 'cmj_arm') {
+            specific = tab === 'cmj'
+                ? '手順：<b>離地</b> → <b>着地</b> の順で登録し、「計算」を押します。動画と fps は他タブと共通です。'
+                : '手順は垂直跳びと同じです。<b>腕振りあり</b>用の評価閾値が使われます。';
+        } else {
+            specific = '反復数を選び、<b>着地 → 離地 → 着地 …</b> と交互に登録します。画面下のフローティングバーでも同じ操作ができます。全反復が揃うと自動で計算されます。';
+            if (tab === 'rj_right' || tab === 'rj_left') {
+                specific += '<br><br>右足・左足の両タブで計測すると、<b>左右差（%）</b>が表示されることがあります。';
+            }
+        }
+
+        showHelp('Jump 解析 — 画面ガイド', `
+<div style="font-size:0.88rem;line-height:1.75;color:var(--color-text);">
+<p style="margin:0 0 10px;"><b style="color:var(--color-secondary);">いまのタブ：</b>${tabLabel}</p>
+<p style="margin:0 0 12px;">${specific}</p>
+
+<b style="color:var(--color-primary);">共通</b><br>
+・ 上部のコマ送り、または動画読込後に出る<b>画面下の固定バー</b>で ±1 / ±10 フレーム<br>
+・ ピンチズーム、素早い<b>2回タップ</b>で拡大の切替<br>
+・ 性別は評価閾値に反映されます<br>
+・ 各パネルの「使い方」は手順の詳細ヒントです<br><br>
+
+<a href="/manual#${anchor}" target="_blank" rel="noopener" style="color:var(--color-primary);font-weight:700;">📖 説明書の該当章を新しいタブで開く</a>
+</div>
+        `);
+    }
+
+    function setGender(gender) {
+        document.getElementById('gender-btn-male').classList.toggle('active', gender === 'male');
+        document.getElementById('gender-btn-female').classList.toggle('active', gender === 'female');
+        jumpApp.setGender(gender);
+    }
+
+    document.getElementById('age-group-select').addEventListener('change', function (e) {
+        jumpApp.ageGroup = e.target.value;
+        for (const tabId of ['cmj', 'cmj_arm', 'rj', 'rj_right', 'rj_left']) {
+            jumpApp._reShowResult(tabId);
+        }
+    });
+
+    function showCmjGuide() {
+        showHelp('垂直跳び解析の使い方', `
+<b style="color:var(--color-secondary);">垂直跳び</b><br>
+反動を使った垂直跳びの跳躍高を計測します。<br><br>
+
+<b style="color:var(--color-primary);">① 動画を読み込む</b><br>
+「ファイルを選択」から撮影した動画を選ぶと、<b>fps はファイルのメタデータから自動取得</b>されます（小数も表示）。読み取れない場合のみ手で修正してください。高精度計測には 240fps 撮影を推奨します。<br><br>
+
+<b style="color:var(--color-primary);">② 離地フレームを登録</b><br>
+コマ送りで、足が地面から完全に離れた瞬間のフレームを探し、<span style="color:#22d3ee;"><b>「離地」</b></span>ボタンを押します。<br><br>
+
+<b style="color:var(--color-primary);">③ 着地フレームを登録</b><br>
+ジャンプ後に足が再び地面に触れた瞬間のフレームを探し、<span style="color:#fbbf24;"><b>「着地」</b></span>ボタンを押します。<br><br>
+
+<b style="color:var(--color-primary);">④ 計算</b><br>
+「計算」ボタンで滞空時間と跳躍高が算出され、S〜G で評価されます。<br><br>
+
+<b style="color:var(--color-text-sub);">💡 ヒント</b><br>
+・ 「腕振りあり」は自然に腕を使ったジャンプ、「腕振りなし」は手を腰に当てたままのジャンプです<br>
+・ 腕振りありの方が通常 10〜15% 高い値が出ます<br>
+・ マウスホイールまたはピンチで足元を拡大すると判定しやすくなります<br>
+・ 計測設定の下の <b>画面ガイド</b> から、いまのタブ向けの要約をいつでも開けます
+        `);
+    }
+
+    function showRjGuide() {
+        showHelp('連続ジャンプ解析の使い方', `
+<b style="color:var(--color-secondary);">連続ジャンプ</b><br>
+連続ジャンプの接地時間と跳躍高からバネ指数（＝跳躍高 ÷ 接地時間）を算出します。<br><br>
+
+<b style="color:var(--color-primary);">① 反復数を設定</b><br>
+計測する連続ジャンプの回数を選択します（推奨: 5〜10回）。<br><br>
+
+<b style="color:var(--color-primary);">② 動画を読み込む</b><br>
+「ファイルを選択」から撮影した動画を選び、fps を設定します。<br><br>
+
+<b style="color:var(--color-primary);">③ イベントを登録</b><br>
+画面下部のフローティングバーを使って、交互に登録します：<br>
+<span style="color:#fbbf24;">■ 着地</span> = 足が地面に触れたフレーム<br>
+<span style="color:#22d3ee;">■ 離地</span> = 足が地面から離れたフレーム<br>
+→ 着地 → 離地 → 着地 → 離地 … の順に繰り返します。<br><br>
+
+<b style="color:var(--color-primary);">④ 自動計算</b><br>
+全反復の登録が完了すると自動で計算されます。<br><br>
+
+<b style="color:var(--color-text-sub);">💡 ヒント</b><br>
+・ 連続右足と連続左足の両方を計測すると左右差（%）も自動算出されます<br>
+・ 左右差が 15% 以上の場合、怪我のリスク因子になる可能性があります<br>
+・ 間違えたら「Undo」で直前の登録を取消せます<br>
+・ 計測設定の下の <b>画面ガイド</b> から、いまのタブ向けの要約をいつでも開けます
+        `);
+    }
+</script>
+{% endblock %}

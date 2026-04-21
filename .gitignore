@@ -1,0 +1,8 @@
+.DS_Store
+.cursor/
+__pycache__/
+*.pyc
+.venv/
+venv/
+.env
+*.log

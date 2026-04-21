@@ -1,0 +1,288 @@
+{% extends "base.html" %}
+
+{% block title %}Sprint 解析{% endblock %}
+{% block header_title %}Sprint 解析{% endblock %}
+
+{% block content %}
+<!-- モード表示バッジ -->
+<div class="mode-badge-container">
+    <div id="mode-badge" class="mode-badge mode-badge--start">
+        <span class="material-symbols-outlined" style="font-size:1rem;">sprint</span>
+        <span id="mode-label">スタート 10m</span>
+    </div>
+    <div class="mode-switch-row">
+        <a id="mode-switch-link" href="/sprint?mode=maxspeed" class="mode-switch-btn">
+            <span class="material-symbols-outlined" style="font-size:0.85rem;">swap_horiz</span>
+            <span id="mode-switch-text">最高速度モードへ</span>
+        </a>
+    </div>
+</div>
+
+<div class="screen-manual-row">
+    <button type="button" class="analysis-help-btn" onclick="showSprintScreenManual()" aria-label="この画面の操作ガイド">
+        <span class="material-symbols-outlined">menu_book</span> 画面ガイド（解析しながら確認）
+    </button>
+</div>
+
+<!-- 動画プレイヤー -->
+<div id="video-player-container"></div>
+
+<!-- モバイル向けコマ送り（動画読込後に表示） -->
+<div id="vp-fab-bar" class="floating-action-bar hidden" aria-label="コマ送り">
+    <button type="button" class="fab-frame-btn" id="vp-fab-prev10" aria-label="10コマ戻る">−10</button>
+    <button type="button" class="fab-frame-btn" id="vp-fab-prev" aria-label="1コマ戻る">−1</button>
+    <span class="fab-frame-num" id="vp-fab-frame" aria-live="polite">F 0</span>
+    <button type="button" class="fab-frame-btn" id="vp-fab-next" aria-label="1コマ進む">+1</button>
+    <button type="button" class="fab-frame-btn" id="vp-fab-next10" aria-label="10コマ進む">+10</button>
+</div>
+
+<!-- 操作パネル -->
+<div class="panel mt-12">
+    <div class="panel-title">計測設定</div>
+    <div class="setting-row">
+        <label>性別</label>
+        <div class="gender-toggle" id="gender-toggle">
+            <button type="button" class="gender-btn gender-btn--male active" id="gender-btn-male"
+                onclick="setGender('male')">
+                男子
+            </button>
+            <button type="button" class="gender-btn gender-btn--female" id="gender-btn-female"
+                onclick="setGender('female')">
+                女子
+            </button>
+        </div>
+    </div>
+    <div class="setting-row mt-8">
+        <label for="age-group-select">年代</label>
+        <select id="age-group-select">
+            <option value="高校生">高校生以上</option>
+            <option value="中学生">中学生</option>
+            <option value="小学生">小学生</option>
+        </select>
+    </div>
+    <div class="distance-row mt-8">
+        <label for="sp-distance">区間距離</label>
+        <div class="distance-input-group">
+            <input type="number" id="sp-distance" value="10" min="1" max="100" step="0.1">
+            <span class="unit-label">m</span>
+        </div>
+    </div>
+</div>
+
+<div class="panel">
+    <div class="panel-title" style="display:flex;align-items:center;">イベント登録
+        <button class="analysis-help-btn" onclick="showSprintGuide()">
+            <span class="material-symbols-outlined">help</span> 使い方
+        </button>
+    </div>
+
+    <!-- ガイド表示 -->
+    <div id="sp-guide" class="event-guide">動画を選択してからイベントを登録してください</div>
+
+    <!-- Start / End -->
+    <div class="event-btn-row mt-8">
+        <button class="event-btn" id="sp-btn-start" onclick="sprintApp.registerStart()">
+            Start 登録
+        </button>
+        <button class="event-btn" id="sp-btn-end" onclick="sprintApp.registerEnd()" disabled>
+            End 登録
+        </button>
+    </div>
+
+    <!-- Undoボタン（動画ビューアーの近く） -->
+    <div class="mt-8">
+        <button class="btn btn-outline" onclick="sprintApp.undo()"
+            style="width: 100%; padding: 8px; display: flex; align-items: center; justify-content: center; gap: 4px;">
+            <span class="material-symbols-outlined" style="font-size:1.1rem;">undo</span> 1つ戻る
+        </button>
+    </div>
+
+    <!-- 登録済み Start/End 表示 -->
+    <div id="sp-start-end-display" class="event-status mt-8 hidden"></div>
+
+    <!-- CT登録 -->
+    <div id="sp-ct-section" class="mt-12 hidden">
+        <div class="panel-title">接地時間（CT）登録</div>
+        <div id="sp-ct-guide" class="event-guide">着地を登録してください</div>
+        <div class="event-btn-row mt-8">
+            <button class="event-btn event-btn--highlight" id="sp-btn-td" onclick="sprintApp.registerTD()">
+                着地 登録
+            </button>
+            <button class="event-btn" id="sp-btn-to" onclick="sprintApp.registerTO()" disabled>
+                離地 登録
+            </button>
+        </div>
+        <button class="btn btn-primary mt-8" id="sp-btn-ct-done" onclick="sprintApp.finishCT()" style="width:100%">
+            CT登録完了
+        </button>
+    </div>
+
+    <!-- 登録済みイベント一覧 -->
+    <ul id="sp-event-list" class="event-list mt-12"></ul>
+
+    <!-- バリデーション警告/エラー -->
+    <div id="sp-validation" class="mt-8"></div>
+
+    <!-- アクションボタン -->
+    <div class="action-btn-row mt-12">
+        <button class="btn btn-primary" id="sp-btn-calc" onclick="sprintApp.calculate()" disabled><span
+                class="material-symbols-outlined" style="font-size:1rem;">calculate</span> 計算実行</button>
+        <button class="btn btn-danger-outline" onclick="sprintApp.reset()"><span class="material-symbols-outlined"
+                style="font-size:1rem;">restart_alt</span> リセット</button>
+    </div>
+</div>
+
+<!-- 結果表示 -->
+<div id="sp-result" class="hidden">
+    <div class="panel">
+        <div class="panel-title">スプリント結果</div>
+
+        <!-- 評価バッジ -->
+        <div id="sp-rating-section" class="rating-section"></div>
+
+        <div id="sp-result-content" class="result-card"></div>
+
+        <!-- グラフ表示領域 -->
+        <div class="chart-container hidden" id="sp-chart-container">
+            <canvas id="sprint-chart"></canvas>
+        </div>
+
+        <div id="sp-step-detail" class="step-detail-section hidden"></div>
+
+        <div class="export-section mt-12" style="text-align:center;">
+            <button type="button" class="btn btn-outline" onclick="sprintApp.exportToSpreadsheet()"><span
+                    class="material-symbols-outlined" style="font-size:1rem;">content_copy</span> 結果をTSVでコピー</button>
+            <div id="sp-export-toast" class="export-toast hidden" aria-live="polite">クリップボードにコピーしました</div>
+        </div>
+    </div>
+</div>
+
+<!-- フローティングCT登録バー -->
+<div id="ct-floating-bar" class="ct-floating-bar">
+    <div class="ct-float-status">
+        <span class="ct-float-step" id="ct-float-label">着地を登録</span>
+        <span class="ct-float-step-count" id="ct-float-count"></span>
+    </div>
+    <div class="ct-float-btns">
+        <button class="ct-float-btn ct-float-btn--td" id="ct-float-td" onclick="sprintApp.registerTD()">
+            着地
+        </button>
+        <button class="ct-float-btn ct-float-btn--to" id="ct-float-to" onclick="sprintApp.registerTO()" disabled>
+            離地
+        </button>
+        <button class="ct-float-btn ct-float-btn--undo" id="ct-float-undo" onclick="sprintApp.undo()">
+            戻す
+        </button>
+        <button class="ct-float-btn ct-float-btn--done" id="ct-float-done" onclick="sprintApp.finishCT()">
+            完了
+        </button>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/video-player.js') }}"></script>
+<script src="{{ url_for('static', filename='js/sprint.js') }}"></script>
+<script>
+    const urlParams = new URLSearchParams(window.location.search);
+    const mode = urlParams.get('mode') === 'maxspeed' ? 'maxspeed' : 'start';
+
+    const modeBadge = document.getElementById('mode-badge');
+    const modeLabel = document.getElementById('mode-label');
+    const modeSwitchLink = document.getElementById('mode-switch-link');
+    const modeSwitchText = document.getElementById('mode-switch-text');
+
+    if (mode === 'maxspeed') {
+        modeBadge.classList.remove('mode-badge--start');
+        modeBadge.classList.add('mode-badge--maxspeed');
+        modeLabel.textContent = '最高速度 10m';
+        modeSwitchLink.href = '/sprint?mode=start';
+        modeSwitchText.textContent = 'スタートモードへ';
+    }
+
+    const videoPlayer = new VideoPlayer('video-player-container');
+    const sprintApp = new SprintAnalyzer(videoPlayer, mode, 'male');
+
+    modeSwitchLink.addEventListener('click', function (e) {
+        const href = this.getAttribute('href');
+        const dirty =
+            (videoPlayer && videoPlayer.isLoaded && videoPlayer.isLoaded()) ||
+            sprintApp.startFrame != null ||
+            sprintApp.endFrame != null ||
+            (sprintApp.touchdowns && sprintApp.touchdowns.length > 0) ||
+            (sprintApp.toeoffs && sprintApp.toeoffs.length > 0);
+        if (dirty) {
+            e.preventDefault();
+            if (confirm('読み込んだ動画と登録内容は失われます。モードを切り替えますか？')) {
+                window.location.href = href;
+            }
+        }
+    });
+
+    function setGender(gender) {
+        document.getElementById('gender-btn-male').classList.toggle('active', gender === 'male');
+        document.getElementById('gender-btn-female').classList.toggle('active', gender === 'female');
+        sprintApp.setGender(gender);
+    }
+
+    document.getElementById('age-group-select').addEventListener('change', function (e) {
+        sprintApp.ageGroup = e.target.value;
+        sprintApp._reEvaluate();
+    });
+
+    function showSprintScreenManual() {
+        const isStart = mode === 'start';
+        const modeTitle = isStart ? 'スタート 10m（加速区間）' : '最高速度 10m（トップスピード区間）';
+        const modeDesc = isStart
+            ? 'スタートから約10m の<b>加速区間</b>の平均速度と、その区間中の接地時間（CT）を評価します。'
+            : 'すでに速度が乗った<b>10m 区間</b>の平均速度と CT を評価します（評価基準はスタート10mとは別です）。';
+        const anchor = isStart ? 'sprint-start' : 'sprint-maxspeed';
+        showHelp('Sprint 解析 — 画面ガイド', `
+<div style="font-size:0.88rem;line-height:1.75;color:var(--color-text);">
+<p style="margin:0 0 10px;"><b style="color:var(--color-primary);">いまのモード：</b>${modeTitle}</p>
+<p style="margin:0 0 12px;">${modeDesc}</p>
+
+<b style="color:var(--color-primary);">操作の流れ</b><br>
+① 動画を選ぶ（fps は自動取得・必要なら手修正）<br>
+② 動画上のラインをドラッグして Start / End の目安に合わせ、通過フレームで <b>Start 登録</b> → <b>End 登録</b><br>
+③ コマ送り（画面上部または画面下の固定バー）でフレーム調整。足元はピンチズーム・素早い2回タップでも拡大できます<br>
+④ CT 登録：画面下のバーまたはパネルの <b>着地 / 離地</b> を歩ごとに押し、<b>CT登録完了</b><br>
+⑤ <b>計算実行</b> → 結果の <b>?</b> で各指標の説明<br><br>
+
+<b style="color:var(--color-text-sub);">モード切替</b><br>
+画面上部のリンクでスタート⇔最高速度を切り替えられます。動画や登録があるときは確認のあとで移動します。<br><br>
+
+<a href="/manual#${anchor}" target="_blank" rel="noopener" style="color:var(--color-primary);font-weight:700;">📖 説明書の該当章を新しいタブで開く</a>
+</div>
+        `);
+    }
+
+    function showSprintGuide() {
+        showHelp('Sprint 解析の使い方', `
+<b style="color:var(--color-primary);">① 動画を読み込む</b><br>
+「ファイルを選択」すると <b>fps は動画から自動取得</b>されます。表示値が撮影設定と合わない場合は手で直してください。高精度には 240fps 撮影を推奨します。<br><br>
+
+<b style="color:var(--color-primary);">② Start / End を登録</b><br>
+コマ送り（◁ ▷ ボタン）で走者がスタートラインを通過するフレームを見つけ、<b>「Start 登録」</b>を押します。<br>
+同様にゴールラインを通過するフレームで<b>「End 登録」</b>を押します。<br>
+<span style="color:var(--color-text-sub);">※ 左→右でも右→左でもOKです</span><br><br>
+
+<b style="color:var(--color-primary);">③ 接地時間（CT）を登録</b><br>
+Start/End 登録後、画面下部にフローティングバーが表示されます。<br>
+ピンチズームで足元を拡大し：<br>
+<span style="color:#fbbf24;">■ 着地</span> = 足が地面に触れたフレームで「着地」ボタン<br>
+<span style="color:#22d3ee;">■ 離地</span> = 足が離れたフレームで「離地」ボタン<br>
+全歩数分を登録し「完了」を押します。<br><br>
+
+<b style="color:var(--color-primary);">④ 計算実行</b><br>
+「計算実行」ボタンで結果が表示されます。速度・CT平均・ピッチなどが S〜G で評価されます。<br><br>
+
+<b style="color:var(--color-text-sub);">💡 ヒント</b><br>
+・ 各指標横の <span class="help-btn" style="display:inline-flex;pointer-events:none;">?</span> で指標の意味を確認できます<br>
+・ 間違えたら「Undo」で直前の登録を取消せます<br>
+・ 画面上部の <b>画面ガイド</b> から、いまのモード向けの要約をいつでも開けます
+        `);
+    }
+</script>
+{% endblock %}

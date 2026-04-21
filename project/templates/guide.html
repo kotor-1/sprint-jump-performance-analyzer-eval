@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+
+{% block title %}使い方ガイド{% endblock %}
+{% block header_title %}使い方ガイド{% endblock %}
+
+{% block content %}
+<div class="panel">
+    <div class="panel-title">📖 詳しい資料</div>
+    <div style="font-size:0.85rem;color:var(--color-text-sub);line-height:1.7;margin-bottom:10px;">
+        全機能の手順・画面の見方・評価の考え方は、<b>アプリ説明書</b>にまとめています。解析中は Sprint / Jump 画面上部の<b>画面ガイド</b>から要点をすぐ確認できます。
+    </div>
+    <a href="/manual" class="btn btn-primary" style="display:flex;align-items:center;justify-content:center;gap:8px;width:100%;text-decoration:none;">
+        <span class="material-symbols-outlined" style="font-size:1.1rem;">description</span> アプリ説明書を開く
+    </a>
+</div>
+
+<div class="panel">
+    <div class="panel-title">📱 はじめに</div>
+    <div style="font-size:0.85rem;color:var(--color-text);line-height:1.8;">
+        このアプリはスマートフォンで撮影した動画を使って、<b style="color:var(--color-primary);">スプリントの接地時間・速度</b>や<b
+            style="color:var(--color-secondary);">ジャンプの跳躍高・バネ指数</b>を計測できるツールです。<br><br>
+        動画はアップロードされず、<b>すべてお手元の端末内で処理</b>されます。
+    </div>
+</div>
+
+<div class="panel">
+    <div class="panel-title">🎥 撮影のポイント</div>
+    <div style="font-size:0.85rem;color:var(--color-text);line-height:1.8;">
+        <b style="color:var(--color-primary);">1. フレームレート（fps）</b><br>
+        動画を選ぶとアプリが<b>フレームレートを読み取り</b>（小数点付きで表示）、その値でコマ送りや計算を行います。読み取れない形式では仮の値になるので、必要に応じて手入力してください。接地時間を正確に計測するには<b>240fps</b>撮影が推奨です（iPhone のスローモーション設定など）。<br><br>
+        <b style="color:var(--color-primary);">2. カメラの固定</b><br>
+        三脚などでカメラを固定し、走者・跳躍者の足元が<b>はっきり見える角度</b>で撮影します。<br><br>
+        <b style="color:var(--color-primary);">3. 横位置で撮影</b><br>
+        スプリント撮影時はスタートからゴールまで画角に収まるよう<b>横位置（ランドスケープ）</b>で撮影してください。
+    </div>
+</div>
+
+<div class="panel">
+    <div class="panel-title">🏃 Sprint 解析の手順</div>
+    <div style="font-size:0.85rem;color:var(--color-text);line-height:1.8;">
+        <b style="color:var(--color-primary);">① 動画を読み込む</b><br>
+        「ファイルを選択」から撮影した動画を選び、fps を設定します。<br><br>
+
+        <b style="color:var(--color-primary);">② Start / End を登録</b><br>
+        コマ送りで走者がスタートラインを通過するフレームを見つけ「Start 登録」を押します。<br>
+        同様にゴールラインを通過するフレームで「End 登録」を押します。<br>
+        <span style="color:var(--color-text-sub);">※ 左から走っても右から走っても正しく計測できます。</span><br><br>
+
+        <b style="color:var(--color-primary);">③ 接地時間（CT）を登録</b><br>
+        ピンチズームで足元を拡大し、画面下部のフローティングバーで登録します。<br>
+        <span style="color:#fbbf24;">■ 着地</span>＝ 足が地面に接触したフレーム<br>
+        <span style="color:#22d3ee;">■ 離地</span>＝ 足が地面から離れたフレーム<br>
+        これを全歩数分繰り返し、「完了」を押します。<br><br>
+
+        <b style="color:var(--color-primary);">④ 計算実行</b><br>
+        「計算実行」を押すと、区間速度・CT平均・ピッチ・DF等が算出され、<b style="color:var(--color-secondary);">S〜G の評価</b>が表示されます。
+    </div>
+</div>
+
+<div class="panel">
+    <div class="panel-title">🦘 Jump 解析の手順</div>
+    <div style="font-size:0.85rem;color:var(--color-text);line-height:1.8;">
+        <b style="color:var(--color-secondary);">【垂直跳び / 垂直跳び（腕振り）】</b><br>
+        垂直跳びの跳躍高を計測します。<br><br>
+        ① 動画を読み込み → ② 足が地面から離れるフレームで<span style="color:#22d3ee;">「離地」</span>を登録 → ③ 着地するフレームで<span
+            style="color:#fbbf24;">「着地」</span>を登録 → ④ 計算<br><br>
+
+        <b style="color:var(--color-secondary);">【連続ジャンプ / 連続右足・連続左足】</b><br>
+        連続ジャンプのバネ指数を計測します。連続ジャンプの各反復を登録します。<br><br>
+        ① 反復数を設定 → ② 最初の着地フレームで<span style="color:#fbbf24;">「着地」</span>→ 離地フレームで<span
+            style="color:#22d3ee;">「離地」</span>→ 次の着地… と繰り返します。<br>
+        全反復が完了すると自動で計算されます。<br><br>
+
+        <span style="color:var(--color-text-sub);">※ 連続右足と連続左足の両方を計測すると左右差（%）も自動算出されます。</span>
+    </div>
+</div>
+
+<div class="panel">
+    <div class="panel-title">📊 評価について</div>
+    <div style="font-size:0.85rem;color:var(--color-text);line-height:1.8;">
+        各指標は <b>S〜G の8段階</b>で評価されます。<br><br>
+        <span style="color:#f0883e;font-weight:700;">S</span> … 日本トップレベル<br>
+        <span style="color:#f0883e;font-weight:700;">A</span> … 実業団・大学トップ<br>
+        <span style="color:#d4a72c;font-weight:700;">B</span> … 大学・高校トップ<br>
+        <span style="color:#4ade80;font-weight:700;">C</span> … 中学・小学トップ<br>
+        <span style="color:#58a6ff;font-weight:700;">D</span> … 中学上位<br>
+        <span style="color:var(--color-text-sub);font-weight:700;">E〜G</span> … 一般〜ビギナー<br><br>
+        各指標の横にある <span class="help-btn" style="display:inline-flex;pointer-events:none;">?</span>
+        ボタンをタップすると、その指標の意味と目安を確認できます。
+    </div>
+</div>
+{% endblock %}

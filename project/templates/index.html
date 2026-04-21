@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+
+{% block title %}Sprint & Jump Analyzer{% endblock %}
+
+{% block header_left %}{% endblock %}
+{% block header_title %}Sprint 10m & Jump<br>Performance Analyzer{% endblock %}
+
+{% block content %}
+<div class="home-container">
+    <h2 class="home-title">Sprint 10m &<br>Jump Performance</h2>
+    <p class="home-subtitle">スマートフォン動画によるパフォーマンス計測ツール</p>
+    <p class="home-manual-cta">
+        <a href="/manual" class="home-manual-link"><span class="material-symbols-outlined"
+                style="font-size:1.1rem;vertical-align:middle;">description</span> アプリ説明書</a>
+    </p>
+
+    <div class="home-menu">
+        <a href="/sprint?mode=start" class="menu-card menu-card--sprint">
+            <div class="menu-card-top">
+                <div class="menu-card-category">
+                    <span class="menu-icon">🚀</span> Acceleration
+                </div>
+                <span class="menu-label">スタート 10m</span>
+                <span class="menu-desc">0-10m 加速区間スピード・接地時間</span>
+            </div>
+            <div class="menu-card-bottom">
+                <div class="menu-card-arrow">
+                    <span class="material-symbols-outlined">arrow_forward</span>
+                </div>
+            </div>
+            <span class="menu-card-bg-icon material-symbols-outlined">sprint</span>
+        </a>
+
+        <a href="/sprint?mode=maxspeed" class="menu-card menu-card--maxspeed">
+            <div class="menu-card-top">
+                <div class="menu-card-category">
+                    <span class="menu-icon">⚡</span> Top Speed
+                </div>
+                <span class="menu-label">最高速度 10m</span>
+                <span class="menu-desc">最高速度区間スピード・接地時間</span>
+            </div>
+            <div class="menu-card-bottom">
+                <div class="menu-card-arrow">
+                    <span class="material-symbols-outlined">arrow_forward</span>
+                </div>
+            </div>
+            <span class="menu-card-bg-icon material-symbols-outlined">speed</span>
+        </a>
+
+        <a href="/jump" class="menu-card menu-card--jump">
+            <div class="menu-card-top">
+                <div class="menu-card-category">
+                    <span class="menu-icon">🦘</span> Power Metrics
+                </div>
+                <span class="menu-label">ジャンプ解析</span>
+                <span class="menu-desc">垂直跳び・バネ指数</span>
+            </div>
+            <div class="menu-card-bottom">
+                <div class="menu-card-arrow">
+                    <span class="material-symbols-outlined">arrow_forward</span>
+                </div>
+            </div>
+            <span class="menu-card-bg-icon material-symbols-outlined">altitude</span>
+        </a>
+    </div>
+</div>
+{% endblock %}

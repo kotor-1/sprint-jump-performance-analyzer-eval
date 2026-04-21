@@ -1,0 +1,218 @@
+{% extends "base.html" %}
+
+{% block title %}アプリ説明書{% endblock %}
+{% block header_title %}アプリ説明書{% endblock %}
+
+{% block head %}
+<style>
+    .manual-toc {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        font-size: 0.82rem;
+        margin-top: 8px;
+    }
+
+    .manual-toc a {
+        color: var(--color-primary);
+        text-decoration: none;
+        padding: 6px 0;
+        border-bottom: 1px solid var(--color-border);
+    }
+
+    .manual-toc a:active {
+        opacity: 0.85;
+    }
+
+    .manual-section {
+        scroll-margin-top: 72px;
+    }
+
+    .manual-section h2 {
+        font-size: 1rem;
+        margin-bottom: 10px;
+        color: var(--color-text);
+    }
+
+    .manual-body {
+        font-size: 0.85rem;
+        color: var(--color-text);
+        line-height: 1.85;
+    }
+
+    .manual-body b {
+        color: var(--color-primary);
+    }
+
+    .manual-body ul {
+        margin: 8px 0 8px 1.1em;
+    }
+
+    .manual-body li {
+        margin-bottom: 6px;
+    }
+
+    .manual-note {
+        font-size: 0.8rem;
+        color: var(--color-text-sub);
+        margin-top: 10px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="panel">
+    <div class="panel-title">📖 Sprint 10m &amp; Jump Performance Analyzer — 説明書</div>
+    <p class="manual-body" style="margin-bottom:12px;">
+        本書はアプリ全体の機能と操作手順をまとめたリファレンスです。解析中は各画面の<b>「画面ガイド」</b>から要点だけをモーダル表示することもできます。
+    </p>
+    <nav class="manual-toc" aria-label="目次">
+        <a href="#overview">1. はじめに</a>
+        <a href="#privacy">2. データの取り扱い（プライバシー）</a>
+        <a href="#shooting">3. 撮影のポイント</a>
+        <a href="#home-nav">4. ホームとメニュー</a>
+        <a href="#sprint-ui">5. Sprint 解析 — 画面の見方</a>
+        <a href="#sprint-start">6. スタート 10m モード</a>
+        <a href="#sprint-maxspeed">7. 最高速度 10m モード</a>
+        <a href="#jump-ui">8. Jump 解析 — 画面の見方</a>
+        <a href="#jump-cmj">9. 垂直跳び</a>
+        <a href="#jump-cmj-arm">10. 垂直跳び（腕振り）</a>
+        <a href="#jump-rj">11. 連続ジャンプ</a>
+        <a href="#jump-rj-single">12. 連続右足・連続左足</a>
+        <a href="#evaluation">13. 評価（S〜G）と性別</a>
+        <a href="#results-export">14. 結果表示とTSVコピー</a>
+    </nav>
+</div>
+
+<section id="overview" class="panel manual-section">
+    <div class="panel-title">1. はじめに</div>
+    <div class="manual-body">
+        本アプリは、スマートフォン等で撮影した<b>走り・ジャンプの動画</b>から、フレーム単位でイベントを登録し、<b>区間速度・接地時間（CT）・跳躍高・バネ指数</b>などを算出するツールです。<br><br>
+        解析は<b>ブラウザ内だけ</b>で完結し、動画ファイルがサーバーにアップロードされることはありません。
+    </div>
+</section>
+
+<section id="privacy" class="panel manual-section">
+    <div class="panel-title">2. データの取り扱い（プライバシー）</div>
+    <div class="manual-body">
+        <ul>
+            <li>動画は端末上で読み込まれ、計算結果も端末内にのみ表示されます。</li>
+            <li>「結果をTSVでコピー」はクリップボードにテキストを置くだけで、外部送信は行いません。</li>
+        </ul>
+    </div>
+</section>
+
+<section id="shooting" class="panel manual-section">
+    <div class="panel-title">3. 撮影のポイント</div>
+    <div class="manual-body">
+        <ul>
+            <li><b>fps</b>：動画を選ぶと多くの形式で自動取得されます。接地時間を精密に見るには <b>240fps</b>（スローモーション等）の撮影を推奨します。</li>
+            <li><b>固定</b>：三脚等でカメラを固定し、足元が判別しやすい画角にします。</li>
+            <li><b>スプリント</b>：スタートからゴールまでが画角に収るよう、可能なら<b>横（ランドスケープ）</b>で撮影します。</li>
+        </ul>
+    </div>
+</section>
+
+<section id="home-nav" class="panel manual-section">
+    <div class="panel-title">4. ホームとメニュー</div>
+    <div class="manual-body">
+        ホームから「スタート 10m」「最高速度 10m」「ジャンプ解析」のいずれかに進みます。右上の<b>メニュー</b>からも同じ画面に移動でき、「使い方ガイド」「よくある質問」「本説明書」へのリンクがあります。
+    </div>
+</section>
+
+<section id="sprint-ui" class="panel manual-section">
+    <div class="panel-title">5. Sprint 解析 — 画面の見方</div>
+    <div class="manual-body">
+        <ul>
+            <li><b>動画</b>：「ファイルを選択」で読み込み。画面上のラインは Start / End の目安位置（ドラッグで移動可能）。</li>
+            <li><b>コマ送り</b>：再生バーの下に −10 / −1 / +1 / +10 があります。スマホ幅では画面下部の<b>固定バー</b>にも同じ操作が出ます。</li>
+            <li><b>ズーム</b>：ピンチ、マウスホイール、または拡大なしの領域での素早い<b>2回タップ</b>で切替（拡大時は2回タップでリセット）。</li>
+            <li><b>モード切替</b>：スタート⇔最高速度のリンクは、動画や登録があると確認ダイアログのあとで遷移します。</li>
+            <li><b>CT登録中</b>：画面下に「着地／離地／戻す／完了」のフローティングバーが出ます。メイン画面の同じボタンと同じ動作です。</li>
+            <li><b>性別・距離</b>：評価閾値に使います。区間距離は通常 10m です。</li>
+        </ul>
+        <p class="manual-note">各パネルの「使い方」は手順のヒントです。「画面ガイド」は解析しながら全体を確認するためのまとめです。</p>
+    </div>
+</section>
+
+<section id="sprint-start" class="panel manual-section">
+    <div class="panel-title">6. スタート 10m モード</div>
+    <div class="manual-body">
+        <b>0〜10m などの加速区間</b>の平均速度と、その区間内の接地時間（CT）を評価します。<br><br>
+        <b>手順</b>：① 動画読込 → ② Start 通過フレーム・End 通過フレームを登録 → ③ 全歩の着地・離地を交互に登録し「CT登録完了」→ ④ 計算実行。<br><br>
+        Start と End の通過順（左向き／右向き）は問いません。区間タイムは通過フレームの前後関係から自動で求めます。
+    </div>
+</section>
+
+<section id="sprint-maxspeed" class="panel manual-section">
+    <div class="panel-title">7. 最高速度 10m モード</div>
+    <div class="manual-body">
+        <b>既に速度が乗った区間の 10m</b>を対象に、区間速度と CT を評価します。操作手順はスタート 10m と同じですが、<b>評価基準（速度・CTの目安）</b>がモードごとに異なります。<br><br>
+        メニューまたは画面上のモード切替で「スタート 10m」と入れ替えて利用します。
+    </div>
+</section>
+
+<section id="jump-ui" class="panel manual-section">
+    <div class="panel-title">8. Jump 解析 — 画面の見方</div>
+    <div class="manual-body">
+        <ul>
+            <li><b>タブ</b>：垂直跳び／腕振り／連続ジャンプ／右足／左足を切り替えます。動画と fps はタブ間で共有されます。</li>
+            <li><b>コマ送り・ズーム</b>：Sprint と同様です（下部固定バー・2回タップ等）。</li>
+            <li><b>連続ジャンプ系</b>：反復数を選び、画面下のフローティングバーまたはメインのボタンで着地・離地を登録します。</li>
+            <li><b>画面ガイド</b>：いま選んでいるタブに合わせた手順が表示されます。</li>
+        </ul>
+    </div>
+</section>
+
+<section id="jump-cmj" class="panel manual-section">
+    <div class="panel-title">9. 垂直跳び</div>
+    <div class="manual-body">
+        離地フレーム → 着地フレームの順に登録し、「計算」で滞空時間から<b>跳躍高（cm）</b>を求めます。結果は S〜G で表示されます。
+    </div>
+</section>
+
+<section id="jump-cmj-arm" class="panel manual-section">
+    <div class="panel-title">10. 垂直跳び（腕振り）</div>
+    <div class="manual-body">
+        手順は垂直跳びと同じです。腕を自然に振ったジャンプ向けの<b>別閾値</b>で評価されます。
+    </div>
+</section>
+
+<section id="jump-rj" class="panel manual-section">
+    <div class="panel-title">11. 連続ジャンプ</div>
+    <div class="manual-body">
+        反復数を設定し、<b>着地 → 離地 → 着地 → …</b>の順で全反復を登録すると、自動で<b>バネ指数</b>などが計算されます。
+    </div>
+</section>
+
+<section id="jump-rj-single" class="panel manual-section">
+    <div class="panel-title">12. 連続右足・連続左足</div>
+    <div class="manual-body">
+        片足の連続ジャンプです。右足と左足の両方を計測すると、結果に<b>左右差（%）</b>が表示される場合があります。
+    </div>
+</section>
+
+<section id="evaluation" class="panel manual-section">
+    <div class="panel-title">13. 評価（S〜G）と性別</div>
+    <div class="manual-body">
+        スプリント・ジャンプとも、<b>男子／女子</b>で閾値が切り替わります。画面上の性別ボタンで選択してください（結果表示後に変更すると再評価されます）。<br><br>
+        評価は S（最高）から G までの8段階です。結果画面の「推奨トレーニング」は評価に応じたカテゴリの目安です。各数値の横の <b>?</b> から指標の説明を開けます。
+    </div>
+</section>
+
+<section id="results-export" class="panel manual-section">
+    <div class="panel-title">14. 結果表示とTSVコピー</div>
+    <div class="manual-body">
+        計算後、グラフや表が表示される場合があります。「結果をTSVでコピー」で表計算ソフトに貼り付けやすいテキストをクリップボードにコピーできます。
+    </div>
+</section>
+
+<div class="panel">
+    <div class="panel-title">関連リンク</div>
+    <div class="manual-body" style="display:flex;flex-direction:column;gap:10px;">
+        <a href="/guide" style="color:var(--color-primary);">使い方ガイド（簡易版）</a>
+        <a href="/faq" style="color:var(--color-primary);">よくある質問</a>
+        <a href="/" style="color:var(--color-primary);">ホームへ戻る</a>
+    </div>
+</div>
+{% endblock %}

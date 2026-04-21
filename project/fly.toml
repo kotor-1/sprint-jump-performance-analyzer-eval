@@ -1,0 +1,18 @@
+# fly.toml - 評価付き版（既存アプリと別URLでデプロイ）
+# See https://fly.io/docs/reference/configuration/
+
+app = 'sprint-jump-eval'
+primary_region = 'nrt'
+
+[build]
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = 'stop'
+  auto_start_machines = true
+  min_machines_running = 0
+
+[[vm]]
+  size = 'shared-cpu-1x'
+  memory = '256mb'

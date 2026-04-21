@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>{% block title %}Sprint & Jump Analyzer{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap"
+        rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.6/dist/chart.umd.min.js"></script>
+    {% block head %}{% endblock %}
+</head>
+
+<body>
+    <header class="app-header">
+        <div class="header-content">
+            {% block header_left %}
+            <a href="/" class="header-back" title="ホームへ">
+                <span class="material-symbols-outlined">arrow_back_ios</span>
+            </a>
+            {% endblock %}
+            <h1 class="header-title">{% block header_title %}Sprint & Jump Analyzer{% endblock %}</h1>
+            <button class="header-menu-btn" onclick="toggleNav()" aria-label="メニュー">
+                <span class="material-symbols-outlined">menu</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- ナビゲーションドロワー -->
+    <div id="nav-overlay" class="nav-overlay" onclick="toggleNav()"></div>
+    <nav id="nav-drawer" class="nav-drawer">
+        <div class="nav-drawer-header">
+            <span class="nav-drawer-title">メニュー</span>
+            <button class="nav-drawer-close" onclick="toggleNav()">&times;</button>
+        </div>
+        <div class="nav-drawer-links">
+            <a href="/" class="nav-link"><span class="material-symbols-outlined">home</span> ホーム</a>
+            <a href="/sprint?mode=start" class="nav-link"><span class="material-symbols-outlined">sprint</span> スタート
+                10m</a>
+            <a href="/sprint?mode=maxspeed" class="nav-link"><span class="material-symbols-outlined">speed</span> 最高速度
+                10m</a>
+            <a href="/jump" class="nav-link"><span class="material-symbols-outlined">altitude</span> ジャンプ解析</a>
+            <div class="nav-divider"></div>
+            <a href="/manual" class="nav-link"><span class="material-symbols-outlined">description</span> アプリ説明書</a>
+            <a href="/guide" class="nav-link"><span class="material-symbols-outlined">menu_book</span> 使い方ガイド</a>
+            <a href="/faq" class="nav-link"><span class="material-symbols-outlined">help</span> よくある質問</a>
+        </div>
+    </nav>
+
+    <main class="app-main">
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- 背景装飾 -->
+    <div class="bg-glow bg-glow--blue"></div>
+    <div class="bg-glow bg-glow--green"></div>
+
+    <script>
+        function toggleNav() {
+            document.getElementById('nav-overlay').classList.toggle('active');
+            document.getElementById('nav-drawer').classList.toggle('active');
+        }
+        function showHelp(title, body) {
+            var ov = document.getElementById('help-modal-overlay');
+            if (!ov) {
+                ov = document.createElement('div');
+                ov.id = 'help-modal-overlay';
+                ov.className = 'help-modal-overlay';
+                ov.innerHTML = '<div class="help-modal"><div class="help-modal-header"><span class="help-modal-title" id="help-modal-title"></span><button class="help-modal-close" onclick="closeHelp()">\u00D7</button></div><div class="help-modal-body" id="help-modal-body"></div></div>';
+                ov.addEventListener('click', function (e) { if (e.target === ov) closeHelp(); });
+                document.body.appendChild(ov);
+            }
+            document.getElementById('help-modal-title').textContent = title;
+            document.getElementById('help-modal-body').innerHTML = body;
+            ov.classList.add('active');
+        }
+        function closeHelp() {
+            var ov = document.getElementById('help-modal-overlay');
+            if (ov) ov.classList.remove('active');
+        }
+    </script>
+    {% block scripts %}{% endblock %}
+</body>
+
+</html>

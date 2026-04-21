@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+
+{% block title %}よくある質問{% endblock %}
+{% block header_title %}よくある質問{% endblock %}
+
+{% block content %}
+<div class="panel">
+    <div class="panel-title">❓ よくある質問</div>
+    <p style="font-size:0.82rem;color:var(--color-text-sub);line-height:1.6;margin-top:8px;">
+        手順の全体像は <a href="/manual" style="color:var(--color-primary);font-weight:600;">アプリ説明書</a>、解析中は各画面の<b>画面ガイド</b>もご利用ください。
+    </p>
+</div>
+
+<details class="faq-item">
+    <summary class="faq-q">動画はサーバーにアップロードされますか？</summary>
+    <div class="faq-a">いいえ。動画はお使いの端末上のみで処理されます。外部に送信されることはありません。</div>
+</details>
+
+<details class="faq-item">
+    <summary class="faq-q">フレームレート（fps）はどう確認できますか？</summary>
+    <div class="faq-a">
+        <b>iPhone の場合：</b> 設定 ＞ カメラ ＞ スローモーション撮影 で確認できます。240fps が推奨です。<br><br>
+        <b>Android の場合：</b> カメラアプリのスローモーション設定で確認してください。機種によって 120fps / 240fps / 960fps などが選択できます。
+    </div>
+</details>
+
+<details class="faq-item">
+    <summary class="faq-q">Start と End はどちらが左でも大丈夫？</summary>
+    <div class="faq-a">はい。左から右、右から左のどちらの方向で走っても正しく計算されます。Start / End の登録順だけ守ってください。</div>
+</details>
+
+<details class="faq-item">
+    <summary class="faq-q">着地と離地の見分け方は？</summary>
+    <div class="faq-a">
+        <span style="color:#fbbf24;font-weight:700;">着地</span> ＝ 足の前足部・スパイクのピンが地面に触れた最初のフレーム<br><br>
+        <span style="color:#22d3ee;font-weight:700;">離地</span> ＝ つま先が地面から完全に離れた最初のフレーム<br><br>
+        ピンチズームで足元を拡大すると判定しやすくなります。
+    </div>
+</details>
+
+<details class="faq-item">
+    <summary class="faq-q">240fps 以外の動画でも使えますか？</summary>
+    <div class="faq-a">使えます。アプリはまず動画ファイルから fps を読み取りますが、形式によっては自動取得できない場合があります。そのときは手入力してください。接地時間の精度はフレームレートに依存し、60fps では ±17ms、120fps では ±8ms、240fps では ±4ms 程度の誤差が生じます。正確な測定には 240fps を推奨します。</div>
+</details>
+
+<details class="faq-item">
+    <summary class="faq-q">連続ジャンプの反復数は何回がいいですか？</summary>
+    <div class="faq-a">一般的には <b>5〜10 回</b>の連続ジャンプを計測します。最初と最後の 1 回を除いた安定したジャンプのみを登録するとより正確な値が得られます。</div>
+</details>
+
+<details class="faq-item">
+    <summary class="faq-q">垂直跳びで「腕振りあり」と「腕振りなし」の違いは？</summary>
+    <div class="faq-a">
+        <b>腕振りなしの垂直跳び</b>は両手を腰に当てたままジャンプするテストで、純粋な脚の爆発力を評価します。<br><br>
+        <b>腕振りありの垂直跳び</b>は自然に腕を使ったジャンプで、全身の協調性を含む跳躍力を評価します。通常、腕振りありの方が 10〜15% 高い値が出ます。
+    </div>
+</details>
+
+<details class="faq-item">
+    <summary class="faq-q">評価（S〜G）はどのような基準ですか？</summary>
+    <div class="faq-a">日本のトップレベルの選手データをベースに、速度・接地時間・跳躍高・バネ指数について 8 段階で評価しています。性別とモード（スタート / 最高速度）ごとに異なる基準値が設定されています。
+    </div>
+</details>
+
+<details class="faq-item">
+    <summary class="faq-q">連続右足・連続左足の左右差は何 % くらいが正常？</summary>
+    <div class="faq-a">一般的に <b>10% 以内</b>であれば正常範囲とされます。15% 以上の差がある場合は左右のバランスに注意が必要で、怪我のリスク因子になる可能性があります。</div>
+</details>
+
+<details class="faq-item">
+    <summary class="faq-q">計測結果を保存できますか？</summary>
+    <div class="faq-a">現在のバージョンでは自動保存機能はありません。結果画面のスクリーンショットを撮ることをおすすめします。</div>
+</details>
+{% endblock %}
