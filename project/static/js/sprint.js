@@ -1,7 +1,7 @@
 /**
  * sprint.js
  * Sprint解析ロジック + S〜G評価システム（日本基準・男女別）
- * 速度閾値・推奨TR・年代係数（maxspeed 含む）は eval_dev_reference_v2.xlsx に準拠。
+ * 速度閾値・推奨TR・年代係数（maxspeed 含む）は eval_dev_reference_v3.xlsx に準拠。
  *
  * 評価設計の根拠:
  *   C ランク ≒ 100m換算 男子11秒台 / 女子12秒台（小学生トップクラス相当）
@@ -137,36 +137,63 @@ const AGE_COEFFICIENTS = {
   高校生: { start10m: 1.00, maxspeed: 1.00, cmj: 1.00, cmj_arm: 1.00, cmj_diff: 1.00, rj: 1.00, rj_single: 1.00 },
 };
 
-const TRAINING_CATEGORIES = {
-    core: { label: '体幹', color: '#57b0ff', bg: 'rgba(87,176,255,0.12)', border: 'rgba(87,176,255,0.3)' },
-    maxspeed: { label: '最高速度', color: '#f85149', bg: 'rgba(248,81,73,0.12)', border: 'rgba(248,81,73,0.3)' },
-    accel: { label: '初速', color: '#FF8C00', bg: 'rgba(255,140,0,0.12)', border: 'rgba(255,140,0,0.3)' },
-    injury: { label: '怪我予防', color: '#4ade80', bg: 'rgba(74,222,128,0.12)', border: 'rgba(74,222,128,0.3)' },
-    cod: { label: '方向転換', color: '#a78bfa', bg: 'rgba(167,139,250,0.12)', border: 'rgba(167,139,250,0.3)' },
-    decel: { label: '減速', color: '#22d3ee', bg: 'rgba(34,211,238,0.12)', border: 'rgba(34,211,238,0.3)' },
-    movement: { label: '身体操作性', color: '#FF69B4', bg: 'rgba(255,105,180,0.12)', border: 'rgba(255,105,180,0.3)' },
+/** 評価→トレーニング負荷（eval_dev_reference_v3.xlsx 【2】） */
+const GRADE_LOAD_LEVEL = {
+    S: '上級', A: '上級', B: '上級',
+    C: '中級', D: '中級',
+    E: '基礎', F: '基礎', G: '基礎',
+};
+
+const PARENT_CATEGORY_COLORS = {
+    core: { color: '#57b0ff', bg: 'rgba(87,176,255,0.12)', border: 'rgba(87,176,255,0.3)' },
+    maxspeed: { color: '#f85149', bg: 'rgba(248,81,73,0.12)', border: 'rgba(248,81,73,0.3)' },
+    accel: { color: '#FF8C00', bg: 'rgba(255,140,0,0.12)', border: 'rgba(255,140,0,0.3)' },
+    injury: { color: '#4ade80', bg: 'rgba(74,222,128,0.12)', border: 'rgba(74,222,128,0.3)' },
+    cod: { color: '#a78bfa', bg: 'rgba(167,139,250,0.12)', border: 'rgba(167,139,250,0.3)' },
+    movement: { color: '#FF69B4', bg: 'rgba(255,105,180,0.12)', border: 'rgba(255,105,180,0.3)' },
+};
+
+/** 中カテゴリ（eval_dev_reference_v3.xlsx 【1】【4】） */
+const TRAINING_SUBCATEGORIES = {
+    core_twist: { parent: 'core', parentLabel: '体幹', label: 'ねじれ' },
+    core_posture: { parent: 'core', parentLabel: '体幹', label: '姿勢維持' },
+    core_lateral: { parent: 'core', parentLabel: '体幹', label: '横ブレ' },
+    max_rotation: { parent: 'maxspeed', parentLabel: '最高速度', label: '回転' },
+    max_propulsion: { parent: 'maxspeed', parentLabel: '最高速度', label: '推進' },
+    max_armswing: { parent: 'maxspeed', parentLabel: '最高速度', label: '腕振り' },
+    accel_start: { parent: 'accel', parentLabel: '初速', label: 'スタート' },
+    accel_power: { parent: 'accel', parentLabel: '初速', label: '力発揮' },
+    injury_hip: { parent: 'injury', parentLabel: '怪我予防', label: '股関節' },
+    injury_shoulder: { parent: 'injury', parentLabel: '怪我予防', label: '肩' },
+    injury_lumbar: { parent: 'injury', parentLabel: '怪我予防', label: '腰' },
+    injury_knee: { parent: 'injury', parentLabel: '怪我予防', label: '膝' },
+    injury_foot: { parent: 'injury', parentLabel: '怪我予防', label: '足' },
+    cod_cutting: { parent: 'cod', parentLabel: '方向転換', label: '切り返し' },
+    cod_decel: { parent: 'cod', parentLabel: '方向転換', label: '減速' },
+    movement_rom: { parent: 'movement', parentLabel: '身体操作', label: '可動域' },
+    movement_coord: { parent: 'movement', parentLabel: '身体操作', label: '連動' },
 };
 
 const SPRINT_TRAINING = {
     start: {
-        S: ['maxspeed', 'cod', 'decel'],
-        A: ['maxspeed', 'cod', 'decel'],
-        B: ['accel', 'maxspeed', 'cod'],
-        C: ['accel', 'core', 'maxspeed'],
-        D: ['accel', 'core', 'movement'],
-        E: ['core', 'movement', 'accel'],
-        F: ['core', 'movement', 'injury'],
-        G: ['core', 'injury', 'movement'],
+        S: ['max_propulsion', 'cod_cutting', 'cod_decel'],
+        A: ['max_propulsion', 'cod_cutting', 'cod_decel'],
+        B: ['accel_start', 'max_propulsion', 'cod_cutting'],
+        C: ['accel_start', 'core_posture', 'max_propulsion'],
+        D: ['accel_start', 'core_posture', 'movement_rom'],
+        E: ['core_posture', 'movement_rom', 'accel_start'],
+        F: ['core_posture', 'movement_rom', 'injury_hip'],
+        G: ['core_posture', 'injury_hip', 'movement_rom'],
     },
     maxspeed: {
-        S: ['maxspeed', 'cod', 'decel'],
-        A: ['maxspeed', 'cod', 'decel'],
-        B: ['maxspeed', 'accel', 'cod'],
-        C: ['maxspeed', 'core', 'accel'],
-        D: ['maxspeed', 'core', 'movement'],
-        E: ['core', 'maxspeed', 'movement'],
-        F: ['core', 'movement', 'injury'],
-        G: ['core', 'injury', 'movement'],
+        S: ['max_propulsion', 'cod_cutting', 'cod_decel'],
+        A: ['max_propulsion', 'cod_cutting', 'cod_decel'],
+        B: ['max_propulsion', 'accel_power', 'cod_cutting'],
+        C: ['max_propulsion', 'core_posture', 'accel_power'],
+        D: ['max_propulsion', 'core_posture', 'movement_rom'],
+        E: ['core_posture', 'max_propulsion', 'movement_rom'],
+        F: ['core_posture', 'movement_rom', 'injury_hip'],
+        G: ['core_posture', 'injury_hip', 'movement_rom'],
     },
 };
 
@@ -411,10 +438,18 @@ class SprintAnalyzer {
         return recs || SPRINT_TRAINING[this.mode]['G'];
     }
 
-    _renderTrainingTags(keys) {
+    _formatTrainingLabel(key, grade) {
+        const sub = TRAINING_SUBCATEGORIES[key];
+        const load = GRADE_LOAD_LEVEL[grade] || GRADE_LOAD_LEVEL.G;
+        return `${sub.parentLabel}／${sub.label}（${load}）`;
+    }
+
+    _renderTrainingTags(keys, grade) {
         return keys.map(key => {
-            const cat = TRAINING_CATEGORIES[key];
-            return `<span class="training-tag" style="color:${cat.color};background:${cat.bg};border:1px solid ${cat.border};">${cat.label}</span>`;
+            const sub = TRAINING_SUBCATEGORIES[key];
+            const colors = PARENT_CATEGORY_COLORS[sub.parent];
+            const load = GRADE_LOAD_LEVEL[grade] || GRADE_LOAD_LEVEL.G;
+            return `<span class="training-tag" style="color:${colors.color};background:${colors.bg};border:1px solid ${colors.border};" title="${sub.parentLabel}">${sub.label}<span class="training-tag-load">${load}</span></span>`;
         }).join('');
     }
 
@@ -710,9 +745,9 @@ class SprintAnalyzer {
                 </div>
             </div>
             <div class="training-section">
-                <div class="training-title">推奨トレーニングカテゴリ</div>
+                <div class="training-title">推奨トレーニング（${GRADE_LOAD_LEVEL[result.overallGrade] || '基礎'}）</div>
                 <div class="training-tags">
-                    ${this._renderTrainingTags(result.trainingRecs)}
+                    ${this._renderTrainingTags(result.trainingRecs, result.overallGrade)}
                 </div>
             </div>
         `;
@@ -949,20 +984,21 @@ class SprintAnalyzer {
 
         tsv += `=== 推奨トレーニング ===${nl}`;
         tsv += `総合評価${tab}${r.overallGrade}${nl}`;
-        tsv += `推奨カテゴリ${tab}${r.trainingRecs.map(k => TRAINING_CATEGORIES[k].label).join('、')}${nl}`;
+        tsv += `負荷レベル${tab}${GRADE_LOAD_LEVEL[r.overallGrade] || '基礎'}${nl}`;
+        tsv += `推奨中カテゴリ${tab}${r.trainingRecs.map(k => this._formatTrainingLabel(k, r.overallGrade)).join('、')}${nl}`;
         tsv += nl;
 
         tsv += `=== トレーニングカテゴリ一覧（全グレード） ===${nl}`;
-        tsv += `評価${tab}推奨トレーニングカテゴリ${nl}`;
+        tsv += `評価${tab}負荷${tab}推奨中カテゴリ${nl}`;
         const trainMap = SPRINT_TRAINING[this.mode];
         for (const grade of ['S', 'A', 'B', 'C', 'D', 'E', 'F', 'G']) {
-            tsv += `${grade}${tab}${trainMap[grade].map(k => TRAINING_CATEGORIES[k].label).join('、')}${nl}`;
+            tsv += `${grade}${tab}${GRADE_LOAD_LEVEL[grade]}${tab}${trainMap[grade].map(k => this._formatTrainingLabel(k, grade)).join('、')}${nl}`;
         }
         tsv += nl;
 
         tsv += `=== 連携用データ（他アプリ連動） ===${nl}`;
-        tsv += `mode${tab}gender${tab}overall_grade${tab}speed_grade${tab}ct_grade${tab}speed_mps${tab}ct_mean_s${tab}step_count${tab}training${nl}`;
-        tsv += `${this.mode}${tab}${this.gender}${tab}${r.overallGrade}${tab}${r.speedGrade.grade}${tab}${r.ctGrade.grade}${tab}${r.speed.toFixed(2)}${tab}${r.ctMean.toFixed(3)}${tab}${r.stepCount}${tab}${r.trainingRecs.map(k => TRAINING_CATEGORIES[k].label).join('、')}${nl}`;
+        tsv += `mode${tab}gender${tab}overall_grade${tab}load_level${tab}speed_grade${tab}ct_grade${tab}speed_mps${tab}ct_mean_s${tab}step_count${tab}training${nl}`;
+        tsv += `${this.mode}${tab}${this.gender}${tab}${r.overallGrade}${tab}${GRADE_LOAD_LEVEL[r.overallGrade] || '基礎'}${tab}${r.speedGrade.grade}${tab}${r.ctGrade.grade}${tab}${r.speed.toFixed(2)}${tab}${r.ctMean.toFixed(3)}${tab}${r.stepCount}${tab}${r.trainingRecs.map(k => this._formatTrainingLabel(k, r.overallGrade)).join('、')}${nl}`;
 
         navigator.clipboard.writeText(tsv).then(() => {
             this._showExportToast();

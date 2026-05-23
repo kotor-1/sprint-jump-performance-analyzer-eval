@@ -2218,12 +2218,22 @@ details[open]>.faq-q::after {
 .training-tag {
     display: inline-flex;
     align-items: center;
+    gap: 6px;
     padding: 6px 14px;
     border-radius: var(--radius-full);
     font-size: 0.8rem;
     font-weight: 700;
     font-family: var(--font-display);
     white-space: nowrap;
+}
+
+.training-tag-load {
+    font-size: 0.65rem;
+    font-weight: 600;
+    opacity: 0.85;
+    padding: 1px 6px;
+    border-radius: var(--radius-full);
+    background: rgba(255, 255, 255, 0.12);
 }
 
 /* --- グラフ定義 (Chart.js) --- */

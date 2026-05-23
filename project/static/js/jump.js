@@ -1,7 +1,7 @@
 /**
  * jump.js
  * Jump解析ロジック + S〜G評価システム（日本基準・男女別）
- * 閾値・推奨TR・年代係数は eval_dev_reference_v2.xlsx に準拠。
+ * 閾値・推奨TR・年代係数は eval_dev_reference_v3.xlsx に準拠。
  *
  * 評価指標:
  *   垂直跳び / 垂直跳び（腕振り） → 跳躍高 (cm)
@@ -181,66 +181,93 @@ const AGE_COEFFICIENTS = {
   高校生: { start10m: 1.00, cmj: 1.00, cmj_arm: 1.00, cmj_diff: 1.00, rj: 1.00, rj_single: 1.00 },
 };
 
-const TRAINING_CATEGORIES = {
-    core: { label: '体幹', color: '#57b0ff', bg: 'rgba(87,176,255,0.12)', border: 'rgba(87,176,255,0.3)' },
-    maxspeed: { label: '最高速度', color: '#f85149', bg: 'rgba(248,81,73,0.12)', border: 'rgba(248,81,73,0.3)' },
-    accel: { label: '初速', color: '#FF8C00', bg: 'rgba(255,140,0,0.12)', border: 'rgba(255,140,0,0.3)' },
-    injury: { label: '怪我予防', color: '#4ade80', bg: 'rgba(74,222,128,0.12)', border: 'rgba(74,222,128,0.3)' },
-    cod: { label: '方向転換', color: '#a78bfa', bg: 'rgba(167,139,250,0.12)', border: 'rgba(167,139,250,0.3)' },
-    decel: { label: '減速', color: '#22d3ee', bg: 'rgba(34,211,238,0.12)', border: 'rgba(34,211,238,0.3)' },
-    movement: { label: '身体操作性', color: '#FF69B4', bg: 'rgba(255,105,180,0.12)', border: 'rgba(255,105,180,0.3)' },
+/** 評価→トレーニング負荷（eval_dev_reference_v3.xlsx 【2】） */
+const GRADE_LOAD_LEVEL = {
+    S: '上級', A: '上級', B: '上級',
+    C: '中級', D: '中級',
+    E: '基礎', F: '基礎', G: '基礎',
+};
+
+const PARENT_CATEGORY_COLORS = {
+    core: { color: '#57b0ff', bg: 'rgba(87,176,255,0.12)', border: 'rgba(87,176,255,0.3)' },
+    maxspeed: { color: '#f85149', bg: 'rgba(248,81,73,0.12)', border: 'rgba(248,81,73,0.3)' },
+    accel: { color: '#FF8C00', bg: 'rgba(255,140,0,0.12)', border: 'rgba(255,140,0,0.3)' },
+    injury: { color: '#4ade80', bg: 'rgba(74,222,128,0.12)', border: 'rgba(74,222,128,0.3)' },
+    cod: { color: '#a78bfa', bg: 'rgba(167,139,250,0.12)', border: 'rgba(167,139,250,0.3)' },
+    movement: { color: '#FF69B4', bg: 'rgba(255,105,180,0.12)', border: 'rgba(255,105,180,0.3)' },
+};
+
+/** 中カテゴリ（eval_dev_reference_v3.xlsx 【1】【4】） */
+const TRAINING_SUBCATEGORIES = {
+    core_twist: { parent: 'core', parentLabel: '体幹', label: 'ねじれ' },
+    core_posture: { parent: 'core', parentLabel: '体幹', label: '姿勢維持' },
+    core_lateral: { parent: 'core', parentLabel: '体幹', label: '横ブレ' },
+    max_rotation: { parent: 'maxspeed', parentLabel: '最高速度', label: '回転' },
+    max_propulsion: { parent: 'maxspeed', parentLabel: '最高速度', label: '推進' },
+    max_armswing: { parent: 'maxspeed', parentLabel: '最高速度', label: '腕振り' },
+    accel_start: { parent: 'accel', parentLabel: '初速', label: 'スタート' },
+    accel_power: { parent: 'accel', parentLabel: '初速', label: '力発揮' },
+    injury_hip: { parent: 'injury', parentLabel: '怪我予防', label: '股関節' },
+    injury_shoulder: { parent: 'injury', parentLabel: '怪我予防', label: '肩' },
+    injury_lumbar: { parent: 'injury', parentLabel: '怪我予防', label: '腰' },
+    injury_knee: { parent: 'injury', parentLabel: '怪我予防', label: '膝' },
+    injury_foot: { parent: 'injury', parentLabel: '怪我予防', label: '足' },
+    cod_cutting: { parent: 'cod', parentLabel: '方向転換', label: '切り返し' },
+    cod_decel: { parent: 'cod', parentLabel: '方向転換', label: '減速' },
+    movement_rom: { parent: 'movement', parentLabel: '身体操作', label: '可動域' },
+    movement_coord: { parent: 'movement', parentLabel: '身体操作', label: '連動' },
 };
 
 const JUMP_TRAINING = {
     cmj: {
-        S: ['maxspeed', 'cod', 'decel'],
-        A: ['maxspeed', 'cod', 'accel'],
-        B: ['accel', 'maxspeed', 'core'],
-        C: ['accel', 'core', 'movement'],
-        D: ['core', 'movement', 'accel'],
-        E: ['core', 'movement', 'injury'],
-        F: ['core', 'injury', 'movement'],
-        G: ['core', 'injury', 'movement'],
+        S: ['max_propulsion', 'cod_cutting', 'cod_decel'],
+        A: ['max_propulsion', 'cod_cutting', 'accel_power'],
+        B: ['accel_power', 'max_propulsion', 'core_posture'],
+        C: ['accel_power', 'core_posture', 'movement_rom'],
+        D: ['core_posture', 'movement_rom', 'accel_power'],
+        E: ['core_posture', 'movement_rom', 'injury_hip'],
+        F: ['core_posture', 'injury_hip', 'movement_rom'],
+        G: ['core_posture', 'injury_hip', 'movement_rom'],
     },
     cmj_arm: {
-        S: ['maxspeed', 'cod', 'decel'],
-        A: ['maxspeed', 'cod', 'accel'],
-        B: ['accel', 'maxspeed', 'core'],
-        C: ['accel', 'core', 'movement'],
-        D: ['core', 'movement', 'accel'],
-        E: ['core', 'movement', 'injury'],
-        F: ['core', 'injury', 'movement'],
-        G: ['core', 'injury', 'movement'],
+        S: ['max_armswing', 'cod_cutting', 'cod_decel'],
+        A: ['max_armswing', 'cod_cutting', 'accel_power'],
+        B: ['accel_power', 'max_armswing', 'core_posture'],
+        C: ['accel_power', 'core_posture', 'movement_rom'],
+        D: ['core_posture', 'movement_rom', 'accel_power'],
+        E: ['core_posture', 'movement_rom', 'injury_hip'],
+        F: ['core_posture', 'injury_hip', 'movement_rom'],
+        G: ['core_posture', 'injury_hip', 'movement_rom'],
     },
     rj: {
-        S: ['maxspeed', 'cod', 'decel'],
-        A: ['maxspeed', 'cod', 'accel'],
-        B: ['maxspeed', 'accel', 'core'],
-        C: ['accel', 'core', 'movement'],
-        D: ['core', 'movement', 'injury'],
-        E: ['core', 'movement', 'injury'],
-        F: ['core', 'injury', 'movement'],
-        G: ['core', 'injury', 'movement'],
+        S: ['max_propulsion', 'cod_cutting', 'cod_decel'],
+        A: ['max_propulsion', 'cod_cutting', 'accel_power'],
+        B: ['max_propulsion', 'accel_power', 'core_posture'],
+        C: ['accel_power', 'core_posture', 'movement_rom'],
+        D: ['core_posture', 'movement_rom', 'injury_hip'],
+        E: ['core_posture', 'movement_rom', 'injury_hip'],
+        F: ['core_posture', 'injury_hip', 'movement_rom'],
+        G: ['core_posture', 'injury_hip', 'movement_rom'],
     },
     rj_single: {
-        S: ['cod', 'maxspeed', 'decel'],
-        A: ['cod', 'maxspeed', 'accel'],
-        B: ['cod', 'accel', 'core'],
-        C: ['core', 'accel', 'injury'],
-        D: ['core', 'injury', 'movement'],
-        E: ['injury', 'core', 'movement'],
-        F: ['injury', 'core', 'movement'],
-        G: ['injury', 'core', 'movement'],
+        S: ['cod_cutting', 'max_propulsion', 'cod_decel'],
+        A: ['cod_cutting', 'max_propulsion', 'accel_power'],
+        B: ['cod_cutting', 'accel_power', 'core_posture'],
+        C: ['core_posture', 'accel_power', 'injury_hip'],
+        D: ['core_posture', 'injury_hip', 'movement_rom'],
+        E: ['injury_hip', 'core_posture', 'movement_rom'],
+        F: ['injury_hip', 'core_posture', 'movement_rom'],
+        G: ['injury_hip', 'core_posture', 'movement_rom'],
     },
     cmj_diff: {
-        S: ['maxspeed', 'cod', 'decel'],
-        A: ['maxspeed', 'cod', 'accel'],
-        B: ['accel', 'maxspeed', 'core'],
-        C: ['accel', 'core', 'movement'],
-        D: ['core', 'movement', 'accel'],
-        E: ['core', 'movement', 'injury'],
-        F: ['core', 'movement', 'injury'],
-        G: ['core', 'injury', 'movement'],
+        S: ['max_armswing', 'cod_cutting', 'cod_decel'],
+        A: ['max_armswing', 'cod_cutting', 'accel_power'],
+        B: ['accel_power', 'max_armswing', 'core_twist'],
+        C: ['accel_power', 'core_twist', 'movement_coord'],
+        D: ['core_twist', 'movement_coord', 'accel_power'],
+        E: ['core_twist', 'movement_coord', 'injury_hip'],
+        F: ['core_twist', 'movement_coord', 'injury_hip'],
+        G: ['core_twist', 'injury_hip', 'movement_coord'],
     },
 };
 
@@ -256,16 +283,16 @@ const LR_DIFF_CRITERIA = [
     { grade: 'G', max: Infinity, desc: '>30%' },
 ];
 
-/** 左右差グレード別推奨（eval_dev_reference_v2.xlsx 02_推奨トレーニング metric_key=lr_diff） */
+/** 左右差グレード別推奨（eval_dev_reference_v3.xlsx metric_key=lr_diff） */
 const LR_DIFF_TRAINING = {
-    S: ['cod', 'maxspeed', 'accel'],
-    A: ['cod', 'maxspeed', 'accel'],
-    B: ['cod', 'core', 'accel'],
-    C: ['injury', 'core', 'movement'],
-    D: ['injury', 'core', 'movement'],
-    E: ['injury', 'core', 'movement'],
-    F: ['injury', 'core', 'movement'],
-    G: ['injury', 'core', 'movement'],
+    S: ['cod_cutting', 'max_propulsion', 'accel_power'],
+    A: ['cod_cutting', 'max_propulsion', 'accel_power'],
+    B: ['cod_cutting', 'core_twist', 'accel_power'],
+    C: ['injury_hip', 'core_twist', 'movement_coord'],
+    D: ['injury_hip', 'core_twist', 'movement_coord'],
+    E: ['injury_hip', 'core_twist', 'movement_coord'],
+    F: ['injury_hip', 'core_twist', 'movement_coord'],
+    G: ['injury_hip', 'core_twist', 'movement_coord'],
 };
 
 // =========================================
@@ -422,9 +449,9 @@ class JumpAnalyzer {
                     <div class="rating-overall-label">${gradeInfo.label}（${gradeInfo.desc}）</div>
                 </div>
                 <div class="training-section">
-                    <div class="training-title">推奨トレーニングカテゴリ</div>
+                    <div class="training-title">推奨トレーニング（${GRADE_LOAD_LEVEL[gradeInfo.grade] || '基礎'}）</div>
                     <div class="training-tags">
-                        ${this._renderTrainingTags(trainingRecs)}
+                        ${this._renderTrainingTags(trainingRecs, gradeInfo.grade)}
                     </div>
                 </div>
             </div>
@@ -465,10 +492,18 @@ class JumpAnalyzer {
         return LR_DIFF_TRAINING[grade] || LR_DIFF_TRAINING.G;
     }
 
-    _renderTrainingTags(keys) {
+    _formatTrainingLabel(key, grade) {
+        const sub = TRAINING_SUBCATEGORIES[key];
+        const load = GRADE_LOAD_LEVEL[grade] || GRADE_LOAD_LEVEL.G;
+        return `${sub.parentLabel}／${sub.label}（${load}）`;
+    }
+
+    _renderTrainingTags(keys, grade) {
         return keys.map(key => {
-            const cat = TRAINING_CATEGORIES[key];
-            return `<span class="training-tag" style="color:${cat.color};background:${cat.bg};border:1px solid ${cat.border};">${cat.label}</span>`;
+            const sub = TRAINING_SUBCATEGORIES[key];
+            const colors = PARENT_CATEGORY_COLORS[sub.parent];
+            const load = GRADE_LOAD_LEVEL[grade] || GRADE_LOAD_LEVEL.G;
+            return `<span class="training-tag" style="color:${colors.color};background:${colors.bg};border:1px solid ${colors.border};" title="${sub.parentLabel}">${sub.label}<span class="training-tag-load">${load}</span></span>`;
         }).join('');
     }
 
@@ -595,9 +630,9 @@ class JumpAnalyzer {
                 <div class="rating-overall-label">${result.gradeInfo.label}</div>
             </div>
             <div class="training-section">
-                <div class="training-title">推奨トレーニングカテゴリ</div>
+                <div class="training-title">推奨トレーニング（${GRADE_LOAD_LEVEL[result.gradeInfo.grade] || '基礎'}）</div>
                 <div class="training-tags">
-                    ${this._renderTrainingTags(result.trainingRecs)}
+                    ${this._renderTrainingTags(result.trainingRecs, result.gradeInfo.grade)}
                 </div>
             </div>
         `;
@@ -877,9 +912,9 @@ class JumpAnalyzer {
                 <div class="rating-overall-label">${result.gradeInfo.label}</div>
             </div>
             <div class="training-section">
-                <div class="training-title">推奨トレーニングカテゴリ</div>
+                <div class="training-title">推奨トレーニング（${GRADE_LOAD_LEVEL[result.gradeInfo.grade] || '基礎'}）</div>
                 <div class="training-tags">
-                    ${this._renderTrainingTags(result.trainingRecs)}
+                    ${this._renderTrainingTags(result.trainingRecs, result.gradeInfo.grade)}
                 </div>
             </div>
         `;
@@ -906,9 +941,9 @@ class JumpAnalyzer {
                                 <div class="rating-overall-label" style="margin:0;text-align:left;">${result.asymmetryGrade.desc}</div>
                             </div>
                             <div class="training-section" style="margin-top:14px;">
-                                <div class="training-title">左右差に基づく推奨トレーニング</div>
+                                <div class="training-title">左右差に基づく推奨（${GRADE_LOAD_LEVEL[result.asymmetryGrade.grade] || '基礎'}）</div>
                                 <div class="training-tags">
-                                    ${this._renderTrainingTags(result.asymmetryTrainingRecs)}
+                                    ${this._renderTrainingTags(result.asymmetryTrainingRecs, result.asymmetryGrade.grade)}
                                 </div>
                             </div>
                         </div>
@@ -1231,8 +1266,9 @@ class JumpAnalyzer {
             tsv += `ばらつき${tab}${result.rjSd.toFixed(2)}${tab}${tab}${nl}`;
             tsv += `反復数${tab}${result.repCount}${tab}${tab}${nl}`;
             if (result.asymmetry !== null && result.asymmetryGrade) {
-                const asymTrain = result.asymmetryTrainingRecs.map(k => TRAINING_CATEGORIES[k].label).join('、');
+                const asymTrain = result.asymmetryTrainingRecs.map(k => this._formatTrainingLabel(k, result.asymmetryGrade.grade)).join('、');
                 tsv += `左右差${tab}${result.asymmetry.toFixed(1)}%${tab}${result.asymmetryGrade.grade}${tab}${result.asymmetryGrade.desc}${nl}`;
+                tsv += `左右差_負荷${tab}${GRADE_LOAD_LEVEL[result.asymmetryGrade.grade] || '基礎'}${nl}`;
                 tsv += `左右差_推奨トレーニング${tab}${asymTrain}${tab}${tab}${nl}`;
             }
         }
@@ -1255,28 +1291,29 @@ class JumpAnalyzer {
             tsv += nl;
         }
 
-        const trainingLabels = result.trainingRecs.map(k => TRAINING_CATEGORIES[k].label).join('、');
+        const trainingLabels = result.trainingRecs.map(k => this._formatTrainingLabel(k, result.gradeInfo.grade)).join('、');
         tsv += `=== 推奨トレーニング ===${nl}`;
         tsv += `評価${tab}${result.gradeInfo.grade}${nl}`;
-        tsv += `推奨カテゴリ${tab}${trainingLabels}${nl}`;
+        tsv += `負荷レベル${tab}${GRADE_LOAD_LEVEL[result.gradeInfo.grade] || '基礎'}${nl}`;
+        tsv += `推奨中カテゴリ${tab}${trainingLabels}${nl}`;
         tsv += nl;
 
         const trainKey = this._getCriteriaKey(tabId);
         const trainMap = JUMP_TRAINING[trainKey];
         tsv += `=== トレーニングカテゴリ一覧（全グレード） ===${nl}`;
-        tsv += `評価${tab}推奨トレーニングカテゴリ${nl}`;
+        tsv += `評価${tab}負荷${tab}推奨中カテゴリ${nl}`;
         for (const grade of ['S', 'A', 'B', 'C', 'D', 'E', 'F', 'G']) {
-            tsv += `${grade}${tab}${trainMap[grade].map(k => TRAINING_CATEGORIES[k].label).join('、')}${nl}`;
+            tsv += `${grade}${tab}${GRADE_LOAD_LEVEL[grade]}${tab}${trainMap[grade].map(k => this._formatTrainingLabel(k, grade)).join('、')}${nl}`;
         }
         tsv += nl;
 
         tsv += `=== 連携用データ（他アプリ連動） ===${nl}`;
         if (isCmj) {
-            tsv += `type${tab}gender${tab}grade${tab}height_cm${tab}flight_time_s${tab}training${nl}`;
-            tsv += `${tabId}${tab}${this.gender}${tab}${result.gradeInfo.grade}${tab}${result.heightCm.toFixed(1)}${tab}${result.ft.toFixed(3)}${tab}${trainingLabels}${nl}`;
+            tsv += `type${tab}gender${tab}grade${tab}load_level${tab}height_cm${tab}flight_time_s${tab}training${nl}`;
+            tsv += `${tabId}${tab}${this.gender}${tab}${result.gradeInfo.grade}${tab}${GRADE_LOAD_LEVEL[result.gradeInfo.grade] || '基礎'}${tab}${result.heightCm.toFixed(1)}${tab}${result.ft.toFixed(3)}${tab}${trainingLabels}${nl}`;
         } else {
-            tsv += `type${tab}gender${tab}grade${tab}rj_mean${tab}rj_max${tab}rep_count${tab}training${nl}`;
-            tsv += `${tabId}${tab}${this.gender}${tab}${result.gradeInfo.grade}${tab}${result.rjMean.toFixed(2)}${tab}${result.rjMax.toFixed(2)}${tab}${result.repCount}${tab}${trainingLabels}${nl}`;
+            tsv += `type${tab}gender${tab}grade${tab}load_level${tab}rj_mean${tab}rj_max${tab}rep_count${tab}training${nl}`;
+            tsv += `${tabId}${tab}${this.gender}${tab}${result.gradeInfo.grade}${tab}${GRADE_LOAD_LEVEL[result.gradeInfo.grade] || '基礎'}${tab}${result.rjMean.toFixed(2)}${tab}${result.rjMax.toFixed(2)}${tab}${result.repCount}${tab}${trainingLabels}${nl}`;
         }
 
         navigator.clipboard.writeText(tsv).then(() => {
